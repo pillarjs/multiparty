@@ -36,8 +36,7 @@ var CR = 13;
 var SPACE = 32;
 var HYPHEN = 45;
 var COLON = 58;
-var A = 97;
-var Z = 122;
+var TOKEN_CHARS = createTokenChars();
 
 var CONTENT_TYPE_RE = /^multipart\/(?:form-data|related)(?:;|$)/i;
 var CONTENT_TYPE_BOUNDARY_RE = /;[ \t]*boundary=(?:"([^"]*)"|([^;]+))/gi;
@@ -253,7 +252,6 @@ Form.prototype._write = function(buffer, encoding, cb) {
   var boundaryEnd = boundaryLength - 1;
   var bufferLength = buffer.length;
   var c;
-  var cl;
 
   for (i = 0; i < len; i++) {
     c = buffer[i];
@@ -310,9 +308,8 @@ Form.prototype._write = function(buffer, encoding, cb) {
           break;
         }
 
-        cl = lower(c);
-        if (cl < A || cl > Z) {
-          self.handleError(createError(400, 'Expected alphabetic character, received ' + c));
+        if (!TOKEN_CHARS[c]) {
+          self.handleError(createError(400, 'Expected token character, received ' + c));
           return;
         }
         break;
@@ -877,8 +874,14 @@ function parseFilename(headerValue) {
   return filename.substr(filename.lastIndexOf('\\') + 1);
 }
 
-function lower(c) {
-  return c | 0x20;
+function createTokenChars() {
+  // tchar from RFC 9110, section 5.6.2
+  var chars = '!#$%&\'*+-.^_`|~0123456789' +
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  var table = [];
+  for (var i = 0; i < 256; i++) table.push(false);
+  for (var j = 0; j < chars.length; j++) table[chars.charCodeAt(j)] = true;
+  return table;
 }
 
 function tryDecode(value) {

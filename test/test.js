@@ -1415,6 +1415,113 @@ var standaloneTests = [
     }
   },
   {
+    name: 'header field names with token characters',
+    fn: function(cb) {
+      var server = http.createServer(function(req, res) {
+        var form = new multiparty.Form();
+
+        var headers = null;
+        form.on('part', function(part) {
+          headers = part.headers;
+          part.resume();
+        });
+        form.on('error', function(err) {
+          res.end();
+          server.close(function() {
+            cb(err);
+          });
+        });
+        form.on('close', function() {
+          res.end();
+          server.close(function() {
+            assert.deepEqual(headers, {
+              'content-disposition': 'form-data; name="a"',
+              'content-md5': 'XUFAKrxLKna5cZ2REBfFkg==',
+              'x-header-2': 'v',
+              'x_!#$%&\'*+.^`|~': 'w'
+            });
+            cb();
+          });
+        });
+
+        form.parse(req);
+      });
+      server.listen(function() {
+        var body = [
+          '--foo',
+          'Content-Disposition: form-data; name="a"',
+          'Content-MD5: XUFAKrxLKna5cZ2REBfFkg==',
+          'X-Header-2: v',
+          'X_!#$%&\'*+.^`|~: w',
+          '',
+          'hello',
+          '--foo--',
+          ''
+        ].join('\r\n');
+        var socket = net.connect(server.address().port, 'localhost', function () {
+          socket.write('POST / HTTP/1.1\r\n');
+          socket.write('Host: localhost\r\n');
+          socket.write('Connection: close\r\n');
+          socket.write('Content-Type: multipart/form-data; boundary=foo\r\n');
+          socket.write('Content-Length: ' + body.length + '\r\n');
+          socket.write('\r\n');
+          socket.write(body);
+          socket.end();
+        });
+        socket.resume();
+      });
+    }
+  },
+  {
+    name: 'invalid header field character error',
+    fn: function(cb) {
+      var server = http.createServer(function(req, resp) {
+        var form = new multiparty.Form();
+
+        var partCount = 0;
+        form.on('part', function(part) {
+          part.resume();
+          partCount++;
+        });
+        form.on('error', function(err) {
+          server.close(function() {
+            assert.ok(err);
+            assert.equal(err.message, 'Expected token character, received 32');
+            assert.equal(err.statusCode, 400);
+            assert.equal(partCount, 0);
+            cb();
+          });
+        });
+        form.on('close', function() {
+          throw new Error('Unexpected "close" event');
+        });
+
+        form.parse(req);
+      });
+      server.listen(function() {
+        var body = [
+          '--foo',
+          'Content-Disposition: form-data; name="a"',
+          'Bad Header: v',
+          '',
+          'hello',
+          '--foo--',
+          ''
+        ].join('\r\n');
+        var socket = net.connect(server.address().port, 'localhost', function () {
+          socket.write('POST / HTTP/1.1\r\n');
+          socket.write('Host: localhost\r\n');
+          socket.write('Connection: close\r\n');
+          socket.write('Content-Type: multipart/form-data; boundary=foo\r\n');
+          socket.write('Content-Length: ' + body.length + '\r\n');
+          socket.write('\r\n');
+          socket.write(body);
+          socket.end();
+        });
+      });
+    }
+  },
+  {
     name: 'request encoding',
     fn: function(cb) {
       var server = http.createServer(function(req, res) {
