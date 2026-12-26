@@ -28,6 +28,10 @@ var standaloneTests = [
           part.resume();
           partCount++;
           assert.strictEqual(typeof part.byteCount, 'undefined');
+          assert.strictEqual(part.header('Content-Disposition'), 'form-data; name="file"; filename="plain.txt"');
+          assert.strictEqual(part.header('CONTENT-DISPOSITION'), part.headers['content-disposition']);
+          assert.strictEqual(part.header('Content-Type'), undefined);
+          assert.strictEqual(part.header('constructor'), undefined);
         });
         form.on('close', function() {
           assert.strictEqual(partCount, 1);
