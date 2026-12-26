@@ -205,6 +205,8 @@ Emitted when a part is encountered in the request. `part` is a
 
  * `headers` - the headers for this part. For example, you may be interested
    in `content-type`.
+ * `header(name)` - returns the header value for this part (case-insensitive),
+   or `undefined` if the header is missing.
  * `name` - the field name for this part
  * `filename` - only if the part is an incoming file
  * `byteOffset` - the byte offset of this part in the request body

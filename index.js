@@ -697,7 +697,13 @@ function flushEmitQueue(self) {
   }
 }
 
+function getPartHeader(name) {
+  var key = name.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(this.headers, key) ? this.headers[key] : undefined;
+}
+
 function handlePart(self, partStream) {
+  partStream.header = getPartHeader;
   beginFlush(self);
   var emitAndReleaseHold = holdEmitQueue(self, partStream);
   partStream.on('end', function() {
